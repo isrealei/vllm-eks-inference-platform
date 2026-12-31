@@ -1,0 +1,49 @@
+# Copy to terraform.tfvars (gitignored) and fill in the values.
+# Never commit real secrets.
+
+region  = "us-east-1"
+profile = "my-aws-profile"
+
+# --- Networking -------------------------------------------------------------
+vpc_name             = "llm-platform"
+vpc_cidr             = "10.0.0.0/16"
+azs                  = ["us-east-1a", "us-east-1b", "us-east-1c", "us-east-1d", "us-east-1f"]
+public_subnet_cidrs  = ["10.0.1.0/24", "10.0.2.0/24", "10.0.3.0/24", "10.0.7.0/24", "10.0.8.0/24"]
+private_subnet_cidrs = ["10.0.4.0/24", "10.0.5.0/24", "10.0.6.0/24", "10.0.9.0/24", "10.0.10.0/24"]
+create_for_eks       = true
+
+# --- EKS --------------------------------------------------------------------
+cluster_name   = "llm-platform"
+eks_version    = "1.35"
+environment    = "prod"
+project        = "llm-inference"
+team           = "platform"
+admin_user_arn = "arn:aws:iam::123456789012:user/admin"
+
+# Restrict to your own IP / VPN range
+api_allowed_cidrs = ["203.0.113.10/32"]
+
+# System node group for cluster add-ons; GPU nodes come from Karpenter
+node_groups = {
+  system = {
+    instance_types = ["t3.medium"]
+    capacity_type  = "ON_DEMAND"
+    scaling_config = {
+      desired_size = 2
+      min_size     = 2
+      max_size     = 3
+    }
+  }
+}
+
+# --- DNS and TLS ------------------------------------------------------------
+dns_zone_name = "example.com" # Route 53 public hosted zone; hosts become vllm./chat./grafana.<zone>
+acme_email    = "you@example.com"
+
+# --- Secrets (sensitive) ----------------------------------------------------
+hf_token               = "hf_..."
+grafana_password       = "change-me"
+litellm_master_key     = "sk-..."          # e.g. "sk-$(openssl rand -hex 24)"
+litellm_pg_password    = "change-me"
+litellm_openai_api_key = "none"
+webui_secret_key       = "change-me"       # openssl rand -hex 32
