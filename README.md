@@ -18,7 +18,7 @@ The goal: demonstrate that open-source LLM infrastructure can be production-read
 
 ## Architecture
 
-[![vLLM inference platform architecture on Amazon EKS](docs/architecture/architecture.png)](docs/architecture/architecture.svg)
+![Animated architecture of the vLLM inference platform on Amazon EKS](docs/architecture/architecture.svg)
 
 Public traffic reaches `vllm.barilon.com` (API) or `chat.barilon.com` (Open WebUI) through an
 internet-facing NLB. Traefik terminates TLS with a cert-manager / Let's Encrypt certificate and
@@ -37,7 +37,7 @@ Client → Route 53 → NLB → Traefik ─┬─ vllm.*  → LiteLLM Proxy ─�
 ```
 
 The diagram is generated from [`docs/architecture/generate.py`](docs/architecture/generate.py);
-run `python3 docs/architecture/generate.py --png` after changing it.
+run `python3 docs/architecture/generate.py` after changing it.
 
 ---
 
