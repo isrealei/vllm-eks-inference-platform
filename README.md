@@ -18,22 +18,26 @@ The goal: demonstrate that open-source LLM infrastructure can be production-read
 
 ## Architecture
 
-![vLLM serving architecture on Amazon EKS](docs/vllm-eks-serving.gif)
+[![vLLM inference platform architecture on Amazon EKS](docs/architecture/architecture.png)](docs/architecture/architecture.svg)
 
-Public traffic reaches `vllm.barilon.com` through an AWS NLB, terminates TLS at
-Traefik via cert-manager, and is routed by a LiteLLM gateway that fronts two
-vLLM backends on g5/g6 GPU nodes. KEDA scales replicas on queue depth and
-Karpenter provisions GPU capacity for unschedulable pods.
-
-
+Public traffic reaches `vllm.barilon.com` (API) or `chat.barilon.com` (Open WebUI) through an
+internet-facing NLB. Traefik terminates TLS with a cert-manager / Let's Encrypt certificate and
+routes to the LiteLLM gateway, which authenticates the key, checks the Redis response cache and
+forwards misses to one of two vLLM backends on g5/g6 GPU nodes. KEDA scales each model on queue
+depth and KV-cache usage read from Prometheus; Karpenter launches GPU nodes for pods that cannot
+be scheduled. Model weights are pulled from Hugging Face once and shared across replicas on EFS.
 
 **Traffic flow:**
 ```
-Client → vllm.barilon.com → AWS NLB → Traefik → LiteLLM Proxy
-                                                       ├── Redis (cache lookup)
-                                                       ├── llama3    → vLLM Llama 3.1 8B  (default ns, port 80)
-                                                       └── mistral-7b → vLLM Mistral 7B   (default ns, port 8000)
+Client → Route 53 → NLB → Traefik ─┬─ vllm.*  → LiteLLM Proxy ─┬─ Redis       (response cache)
+                                   │                            ├─ PostgreSQL  (spend & keys)
+                                   └─ chat.*  → Open WebUI ─────┤
+                                                                ├─ llama3     → vLLM Llama 3.1 8B  (svc vllm-llama3:80)
+                                                                └─ mistral-7b → vLLM Mistral 7B    (svc mistral-7b:8000)
 ```
+
+The diagram is generated from [`docs/architecture/generate.py`](docs/architecture/generate.py);
+run `python3 docs/architecture/generate.py --png` after changing it.
 
 ---
 
